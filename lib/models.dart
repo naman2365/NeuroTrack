@@ -21,23 +21,28 @@ class StudyBlockLog {
     return {
       'id': id,
       'subject': subject,
-      'timestamp': timestamp.toIso8601String(),
       'durationMinutes': durationMinutes,
       'fatigueScore': fatigueScore,
       'memorySpills': memorySpills,
       'breadcrumb': breadcrumb,
+      'timestamp': timestamp.toIso8601String(),
     };
   }
 
   factory StudyBlockLog.fromMap(Map<dynamic, dynamic> map) {
+    int readInt(Object? value, int fallback) {
+      if (value is num) return value.toInt();
+      return int.tryParse(value?.toString() ?? '') ?? fallback;
+    }
+
     return StudyBlockLog(
       id: map['id']?.toString() ?? '',
       subject: map['subject']?.toString() ?? 'Physics',
       timestamp: DateTime.tryParse(map['timestamp']?.toString() ?? '') ??
           DateTime.now(),
-      durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? 75,
-      fatigueScore: (map['fatigueScore'] as num?)?.toInt() ?? 3,
-      memorySpills: (map['memorySpills'] as num?)?.toInt() ?? 0,
+      durationMinutes: readInt(map['durationMinutes'], 75),
+      fatigueScore: readInt(map['fatigueScore'], 3),
+      memorySpills: readInt(map['memorySpills'], 0),
       breadcrumb: map['breadcrumb']?.toString() ?? '',
     );
   }

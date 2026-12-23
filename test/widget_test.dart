@@ -1,22 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:focus_fatigue_tracker/main.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neurotrack/theme/platform_tokens.dart';
+import 'package:neurotrack/ui/adaptive/adaptive_button.dart';
+import 'package:neurotrack/ui/adaptive/adaptive_card.dart';
 
 void main() {
-  testWidgets('app loads with dashboard title', (WidgetTester tester) async {
+  testWidgets('Adaptive components render with PlatformTokens', (tester) async {
+    var tapped = false;
+
     await tester.pumpWidget(
-      const ProviderScope(child: FocusTrackerApp()),
+      MaterialApp(
+        theme: PlatformTokens.buildThemeData(),
+        home: Scaffold(
+          body: AdaptiveCard(
+            elevated: true,
+            child: AdaptiveButton(
+              label: 'Start Block',
+              variant: AdaptiveButtonVariant.primary,
+              onPressed: () => tapped = true,
+            ),
+          ),
+        ),
+      ),
     );
 
-    expect(find.text('Cognitive Load & Interleaver'), findsOneWidget);
-    expect(find.textContaining('DEEP FOCUS'), findsOneWidget);
+    expect(find.text('Start Block'), findsOneWidget);
+    await tester.tap(find.text('Start Block'));
+    await tester.pumpAndSettle();
+    expect(tapped, isTrue);
   });
 }

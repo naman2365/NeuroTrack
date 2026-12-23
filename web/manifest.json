@@ -1,6 +1,6 @@
 {
-    "name": "focus_fatigue_tracker",
-    "short_name": "focus_fatigue_tracker",
+    "name": "NeuroTrack",
+    "short_name": "NeuroTrack",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

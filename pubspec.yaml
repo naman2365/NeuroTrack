@@ -1,5 +1,5 @@
-name: focus_fatigue_tracker
-description: "A new Flutter project."
+name: neurotrack
+description: "NeuroTrack â€” Deep study timer, focus analytics, and cloud sync for NeuroSuite."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.0+3
+version: 2.0.1+2
 
 environment:
   sdk: ^3.13.7
@@ -45,6 +45,15 @@ dependencies:
   file_picker: ^10.0.0
   file_selector: ^1.1.0
   media_kit: ^1.2.6
+  image_picker: ^1.2.4
+  material_ui: ^1.11.1
+  media_kit_libs_audio: ^1.0.7
+  material_3_expressive: ^1.2.4
+  wakelock_plus: ^1.5.2
+  flutter_web_auth_2: ^6.1.0
+  webview_flutter: ^4.14.1
+  package_info_plus: ^9.0.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -102,15 +111,15 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 flutter_launcher_icons:
   android: true
-  image_path: "NeuraFlow.png"
+  image_path: "NeuroTrack.png"
   min_sdk_android: 21
   windows:
     generate: true
-    image_path: "NeuraFlow.png"
+    image_path: "NeuroTrack.png"
     icon_size: 256
     
 inno_bundle:
   id: 8b4f7e50-7b1a-11ef-9a1c-0800200c9a66
-  name: NeuroFlow
+  name: NeuroTrack
   publisher: Pratyush Mohanty
-  app_version: 1.0.0
+  app_version: 2.0.0
