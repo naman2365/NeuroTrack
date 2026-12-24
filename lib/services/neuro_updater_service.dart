@@ -31,7 +31,16 @@ class NeuroUpdaterService {
     final pkg = await PackageInfo.fromPlatform();
     final current = pkg.version;
 
-    final res = await http.get(Uri.parse(_endpoint));
+    final platformKey = Platform.isMacOS
+        ? 'macos'
+        : Platform.isLinux
+            ? 'linux'
+            : Platform.isWindows
+                ? 'windows'
+                : 'android';
+
+    final res = await http
+        .get(Uri.parse('$_endpoint?platform=$platformKey'));
     if (res.statusCode != 200) {
       return NeuroReleaseInfo(
         latestVersion: current,
@@ -56,6 +65,8 @@ class NeuroUpdaterService {
       assetUrl = _pickAsset(assets, ['setup', '.exe', 'windows', '.msix']);
     } else if (Platform.isMacOS) {
       assetUrl = _pickAsset(assets, ['macos', '.dmg']);
+    } else if (Platform.isLinux) {
+      assetUrl = _pickAsset(assets, ['.appimage', 'linux', '.deb', '.tar.gz']);
     }
 
     return NeuroReleaseInfo(

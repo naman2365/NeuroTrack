@@ -1,0 +1,13 @@
+{
+    "configurations": [
+        {
+            "name": "Linux",
+            "configurationProvider": "ms-vscode.cmake-tools",
+            "includePath": [
+                "${workspaceFolder}/linux/**",
+                "${workspaceFolder}/build/linux/**"
+            ]
+        }
+    ],
+    "version": 4
+}

@@ -1,3 +1,5 @@
 {
-    "cmake.sourceDirectory": "C:/neurotrack/linux"
+    "cmake.sourceDirectory": "${workspaceFolder}/linux",
+    "cmake.buildDirectory": "${workspaceFolder}/build/linux",
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools"
 }
