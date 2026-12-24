@@ -1,0 +1,168 @@
+name: Build macOS & Linux (v1.0 Track)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version for macOS & Linux release"
+        required: true
+        default: "1.0.0"
+      create_draft_release:
+        description: "Stage as draft GitHub Releases (macos-vX and linux-vX)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS (.dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build NeuroTrack macOS Release
+        run: |
+          flutter config --enable-macos-desktop
+          flutter pub get
+          flutter build macos --release --build-name="${{ inputs.version }}" --build-number=1
+
+      - name: Package .dmg installer
+        run: |
+          VERSION="${{ inputs.version }}"
+          APP_PATH=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
+          mkdir -p dmg_stage
+          cp -R "$APP_PATH" "dmg_stage/NeuroTrack.app"
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create \
+            -volname "NeuroTrack" \
+            -srcfolder dmg_stage \
+            -ov -format UDZO \
+            "NeuroTrack-v${VERSION}-macos.dmg"
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeuroTrack-v${{ inputs.version }}-macos
+          path: NeuroTrack-v${{ inputs.version }}-macos.dmg
+
+      - name: Stage macOS Draft Release
+        if: ${{ inputs.create_draft_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ inputs.version }}"
+          TAG="macos-v${VERSION}"
+          ASSET="NeuroTrack-v${VERSION}-macos.dmg"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" \
+              --draft \
+              --title "NeuroTrack for macOS v${VERSION}" \
+              --notes "First native macOS release of NeuroTrack (v${VERSION}). Because this build is not Apple-notarized yet, if macOS Gatekeeper blocks first launch, right-click NeuroTrack.app and choose Open, or run: xattr -cr /Applications/NeuroTrack.app"
+          fi
+
+  build-linux:
+    name: Build Linux (.AppImage & .tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Linux & libmpv build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libmpv-dev mpv file
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build NeuroTrack Linux Release
+        run: |
+          flutter config --enable-linux-desktop
+          flutter pub get
+          flutter build linux --release --build-name="${{ inputs.version }}" --build-number=1
+
+      - name: Package .tar.gz and .AppImage
+        run: |
+          VERSION="${{ inputs.version }}"
+          BUNDLE_DIR="build/linux/x64/release/bundle"
+
+          # 1. Portable tar.gz archive
+          tar -czf "NeuroTrack-v${VERSION}-linux-x64.tar.gz" -C "$BUNDLE_DIR" .
+
+          # 2. Portable AppImage (uses --appimage-extract-and-run so FUSE is not needed)
+          mkdir -p AppDir/usr/bin
+          cp -r "$BUNDLE_DIR"/* AppDir/usr/bin/
+
+          cat <<'EOF' > AppDir/AppRun
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="$HERE/usr/bin/lib:$LD_LIBRARY_PATH"
+          exec "$HERE/usr/bin/neurotrack" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          cat <<'EOF' > AppDir/neurotrack.desktop
+          [Desktop Entry]
+          Name=NeuroTrack
+          Exec=neurotrack
+          Icon=neurotrack
+          Type=Application
+          Categories=Education;Utility;
+          EOF
+
+          ICON_SRC=$(find android/app/src/main/res assets -name "*launcher*.png" -o -name "icon.png" 2>/dev/null | head -n 1)
+          if [ -n "$ICON_SRC" ]; then
+            cp "$ICON_SRC" AppDir/neurotrack.png
+          else
+            python3 -c "import base64; open('AppDir/neurotrack.png','wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='))"
+          fi
+
+          curl -fsSL -o appimagetool.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool.AppImage
+          ARCH=x86_64 ./appimagetool.AppImage --appimage-extract-and-run AppDir "NeuroTrack-v${VERSION}-linux-x64.AppImage"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeuroTrack-v${{ inputs.version }}-linux
+          path: |
+            NeuroTrack-v${{ inputs.version }}-linux-x64.AppImage
+            NeuroTrack-v${{ inputs.version }}-linux-x64.tar.gz
+
+      - name: Stage Linux Draft Release
+        if: ${{ inputs.create_draft_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ inputs.version }}"
+          TAG="linux-v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "NeuroTrack-v${VERSION}-linux-x64.AppImage" \
+              "NeuroTrack-v${VERSION}-linux-x64.tar.gz" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              "NeuroTrack-v${VERSION}-linux-x64.AppImage" \
+              "NeuroTrack-v${VERSION}-linux-x64.tar.gz" \
+              --draft \
+              --title "NeuroTrack for Linux v${VERSION}" \
+              --notes "First native Linux release of NeuroTrack (v${VERSION}). Make the AppImage executable with: chmod +x NeuroTrack-v${VERSION}-linux-x64.AppImage"
+          fi
